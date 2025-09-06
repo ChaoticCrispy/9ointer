@@ -1,0 +1,351 @@
+html, body {
+  background-color: var(--bg-color, #090a0f);
+  color: var(--text-color, #ffffff);
+  font-family: var(--font-family, 'Inter', sans-serif);
+}
+
+.custom-setting { display: none; }
+
+#backgroundCanvas,
+#typingParticlesCanvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  width: 100vw;
+  height: 100vh;
+}
+
+#backgroundCanvas { background: var(--bg-color); }
+
+#typingParticlesCanvas { z-index: 0; }
+
+#editor-container {
+  position: relative;
+  z-index: 1;
+  padding: 20px;
+}
+
+#font-select {
+  background: color-mix(in srgb, var(--bg-color, #090a0f) 85%, rgba(97, 97, 97, 0.387));
+  border: 1px solid #ffffff5a;
+  color: var(--text-color);
+  border-radius: 4px;
+  font-size: 12px;
+  padding: 4px 6px;
+  min-width: 100px;
+  text-align: right;
+}
+
+#font-select option {
+  background: #111;
+  color: #fff;
+}
+
+/* Tabs */
+#tabs-wrapper {
+  position: relative;
+  flex: 1;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  scrollbar-width: none;
+   padding: 8px 12px;   /* <-- add padding top/bottom/side */
+  gap: 10px;           /* <-- spacing between controls/tabs/folders */
+}
+
+#tabs-wrapper::-webkit-scrollbar { display: none; }
+
+.tabs-fade {
+  position: absolute; /* ✅ take them out of flex flow */
+  top: 0;
+  bottom: 0;
+  width: 32px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.tabs-fade.left {
+  left: 0;
+  background: linear-gradient(to right, rgba(0,0,0,0.6), transparent);
+}
+
+.tabs-fade.right {
+  right: 0;
+  background: linear-gradient(to left, rgba(0,0,0,0.6), transparent);
+}
+#tabs {
+  display: flex;
+  gap: 5px;
+  min-width: max-content;
+  padding: 0 120px;
+  align-items: center;
+  overflow-x: auto;
+}
+#tabs > * { flex-shrink: 0; }
+
+.tab-button,
+.folder-button,
+#settings-button {
+  background: color-mix(in srgb, var(--modal-bg) 90%, transparent);
+  color: var(--text-color, #ffffff);
+  border: none;
+  box-shadow: none;
+}
+
+.tab-button,
+.folder-button {
+  background-color: color-mix(in srgb, var(--bg-color, #090a0f) 5%, rgba(0, 0, 0, 0.232));
+  color: color-mix(in srgb, var(--text-color) 25%, rgba(0, 0, 0, 0.232));
+  border-radius: 5px 5px 0 0;
+  font-family: var(--font-family, 'Inter', sans-serif);
+  font-size: 13px;
+  padding: 4px 10px;
+  min-width: 80px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tab-button.dragging,
+.folder-button.dragging {
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  transform: scale(1.05); /* slightly bigger while dragging */
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+  z-index: 1000; /* stay on top of others */
+}
+.folder-button.drag-over {
+  box-shadow: 0 0 12px 4px rgba(0, 200, 255, 0.6); /* cyan glow on hover */
+  border: 1px solid rgba(0, 200, 255, 0.9);
+}
+.folder-button:hover { background: #333; }
+
+.tab-button.active,
+.folder-button.active {
+  background-color: color-mix(in srgb, var(--bg-color, #090a0f) 70%, black);
+  color: var(--text-color, #ffffff);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--bg-color, #090a0f) 80%, black);
+}
+
+.tab-button.animate-in { animation: slideInTab 0.3s ease-out; }
+
+/* Inline editing */
+.tab-button span[contenteditable="true"],
+.folder-button span[contenteditable="true"] {
+  outline: none;
+  background: rgba(255,255,255,0.05);
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+
+/* Folder Groups */
+.folder-group {
+  display: none;
+  flex-direction: row;
+  gap: 5px;
+  margin-left: 12px;
+
+}
+.folder-button.open + .folder-group { display: flex; }
+.folder-button.open {
+  background-color: color-mix(in srgb, var(--bg-color, #090a0f) 40%, black);
+  color: var(--text-color, #fff);
+  font-weight: bold;
+}
+
+
+.delete-tab,
+.delete-folder {
+  font-size: 16px;
+  cursor: pointer;
+  color: #aaa;
+  margin-left: auto;
+  user-select: none;
+  line-height: 1;
+  transition: color 0.25s ease, transform 0.2s ease;
+}
+
+/* Hover state */
+.delete-tab:hover,
+.delete-folder:hover {
+  color: #ff4d4d;
+  transform: scale(1.15);
+}
+/* Settings Button */
+#settings-button {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 5px 14px;
+  margin-left: 10px;
+    font-family: var(--font-family, 'Inter', sans-serif);
+  border-radius: 5px;
+  font-size: 14px;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--text-color) 20%, var(--modal-bg, var(--bg-color)));
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.3s ease;
+}
+#settings-button:hover {
+  background: color-mix(in srgb, var(--bg-color, #090a0f) 85%, black);
+  color: #fff;
+}
+
+/* Add Buttons */
+#add-folder-button,
+#add-tab-button {
+  position: relative;
+  z-index: 20;
+  background: color-mix(in srgb, var(--modal-bg) 100%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--text-color) 20%, var(--modal-bg, var(--bg-color)));
+  border: 0px solid #444;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 16px;
+  font-weight: bold;
+  color: var(--text-color, #fff);
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+#add-folder-button:hover,
+#add-tab-button:hover { background: #333; }
+#add-folder-button:active,
+#add-tab-button:active { transform: scale(0.95); }
+
+/* Tab Content */
+.tab-content {
+  display: none;
+  padding: 10px;
+  font-family: var(--font-family, 'Inter', sans-serif);
+  min-height: 200px;
+  overflow-y: auto;
+}
+.tab-content.active { display: block; }
+.tab-content:focus { outline: none; border: none; }
+
+/* Text decorations */
+.lined {
+  text-decoration: line-through;
+  color: color-mix(in srgb, var(--text-color) 60%, var(--modal-bg, var(--bg-color)));
+}
+.fading-letter {
+  display: inline-block;
+  animation: fadeInLetter 0.3s ease-out forwards;
+}
+
+b, strong {
+  font-weight: bold;
+  color: color-mix(in srgb, var(--modal-bg,--text-color) 25%, black);
+  text-shadow: 0 0 3px currentColor, 0 0 6px currentColor, 0 0 10px currentColor;
+}
+i, em { font-style: italic; }
+
+/* Animations */
+@keyframes slideInTab {
+  from { transform: translateY(-10px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+@keyframes fadeInLetter {
+  from { opacity: 0; transform: translateY(2px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+#settings-modal {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background: color-mix(in srgb, var(--modal-bg) 25%, var(--modal-bg));
+  display: none;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+#settings-modal.show { display: flex; animation: fadeIn 0.25s forwards; }
+#settings-modal.hide { animation: fadeOut 0.25s forwards; }
+
+#settings-content {
+  background: var(--modal-bg, #0a0a0a20);
+  color: var(--text-color, #fff);
+  padding: 20px 30px;
+  border-radius: 12px;
+  width: 320px;
+  box-shadow: 0 0 25px rgba(0,0,0,0.4);
+  animation: popIn 0.3s ease;
+  z-index: 1001;
+}
+
+#settings-content h2 {
+  margin: 0 0 15px;
+  font-size: 20px;
+  text-align: center;
+  text-shadow: 0 0 6px rgba(255,255,255,0.5);
+}
+
+.setting {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 10px 0;
+}
+
+#settings-content select,
+#settings-content input[type="checkbox"] {
+  background: #000;
+  border: 1px solid #000;
+  color: var(--text-color);
+  padding: 4px 8px;
+}
+
+#settings-content button {
+  margin-top: 20px;
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text-color) 35%, transparent);
+  color: #fff;
+  box-shadow: 0 0 8px rgba(0,0,0,0.3);
+  cursor: pointer;
+}
+
+#settings-content button:hover {
+  background: color-mix(in srgb, var(--bg-alpha, #090a0f) 85%, black);
+  color: #fff;
+}
+
+#close-settings {
+  visibility: hidden;
+}
+
+/* remove ugly browser outlines from form controls */
+#settings-content select,
+#settings-content input,
+#settings-content button {
+  outline: none !important;
+  box-shadow: none !important;
+  border: 0px solid #44444400;       /* subtle border instead of glow */
+  background: #11111100;             /* dark background */
+  color: var(--text-color, #fff);
+  border-radius: 0px;
+  padding: 4px 6px;
+}
+
+/* when focused, just a soft glow instead of big white box */
+#settings-content select:focus,
+#settings-content input:focus {
+  border-color: var(--text-color, #fff);
+  box-shadow: 0 0 6px rgba(255,255,255,0.4);
+}
+
+
+@keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes popOut { from { transform: scale(1); opacity: 1; } to { transform: scale(0.9); opacity: 0; } }
+@keyframes modalIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modalOut { from { opacity: 1; } to { opacity: 0; } }
+
+
